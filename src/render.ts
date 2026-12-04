@@ -120,7 +120,6 @@ export function shapeOf(node: ArrayNode): number[] | undefined {
 }
 
 function inspectorLink(inspectorArg?: number): string {
-  // Command URI query is parsed as JSON, so a bare number becomes a number arg.
   const suffix =
     typeof inspectorArg === 'number' ? `?${inspectorArg}` : '';
   return `[$(arrow-right) more](command:indexOfArray.openInspector${suffix})`;

@@ -12,7 +12,6 @@ int main() {
     const char* greeting = "hello";
     std::string name = "world";
 
-    // No literal initializer: only the declared shape is known.
     int runtime[5];
 
     (void)numbers;

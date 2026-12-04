@@ -15,11 +15,6 @@ const PYTHON_KEYWORDS = new Set([
   'not', 'or', 'pass', 'raise', 'return', 'try', 'while', 'with', 'yield',
 ]);
 
-/**
- * Keywords that can never be the type in front of a declaration. When one of
- * these sits directly before an identifier, that identifier is being used
- * (return x, delete x, ...) rather than declared.
- */
 const CPP_STATEMENT_KEYWORDS = new Set([
   'return', 'delete', 'throw', 'new', 'case', 'else', 'do', 'goto', 'sizeof',
   'if', 'while', 'for', 'switch', 'catch', 'operator', 'co_return',
@@ -54,7 +49,6 @@ function findPython(
   word: string,
   hoverOffset: number
 ): DeclarationInfo | undefined {
-  // name = literal   /   name: Type = literal
   const re = new RegExp(
     `^([ \\t]*)${escapeRegExp(word)}[ \\t]*(?::[^=\\n]*?)?=(?!=)[ \\t]*`,
     'gm'
@@ -140,7 +134,6 @@ function findCpp(
       continue;
     }
 
-    // Avoid showing `int x = {1};` as an array. Strings are always kept.
     if (
       dims.length === 0 &&
       parsed.node.type === 'list' &&
@@ -437,7 +430,6 @@ function parseStringLiteral(
 ): { node: StringNode; end: number } {
   const quote = src[i];
 
-  // Python triple-quoted strings.
   if (src[i + 1] === quote && src[i + 2] === quote) {
     const delimiter = quote.repeat(3);
     i += 3;

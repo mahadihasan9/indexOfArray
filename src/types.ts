@@ -33,11 +33,8 @@ export type ArrayNode = ScalarNode | StringNode | ListNode | DictNode;
 export interface DeclarationInfo {
   name: string;
   typeText?: string;
-  /** Parsed literal value, if the declaration is initialised with a literal. */
   node?: ArrayNode;
-  /** Shape derived from declared array dimensions when there is no literal. */
   declaredShape?: number[];
-  /** Declared dimensions from brackets, may contain NaN for non-literal sizes. */
   declaredDims?: number[];
   start: number;
   end: number;

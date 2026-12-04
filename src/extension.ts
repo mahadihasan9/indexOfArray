@@ -14,9 +14,6 @@ const HOVER_CACHE_LIMIT = 50;
 export function activate(context: vscode.ExtensionContext): void {
   const selector: vscode.DocumentSelector = ['c', 'cpp', 'python'];
 
-  // Hover command links carry a small id instead of a long JSON payload.
-  // This lets "more" open the exact variable that was hovered, even when the
-  // text cursor is somewhere else.
   const hoverCache = new Map<number, CachedHover>();
   let nextHoverId = 1;
 
@@ -71,7 +68,6 @@ export function activate(context: vscode.ExtensionContext): void {
   const openInspector = vscode.commands.registerCommand(
     'indexOfArray.openInspector',
     (arg?: unknown) => {
-      // Invoked from the hover's "more" link: use the cached declaration.
       if (typeof arg === 'number') {
         const cached = hoverCache.get(arg);
         if (cached) {
@@ -84,8 +80,6 @@ export function activate(context: vscode.ExtensionContext): void {
         }
       }
 
-      // Invoked from the keybinding, context menu or Command Palette:
-      // fall back to the variable under the text cursor.
       const editor = vscode.window.activeTextEditor;
       if (!editor) {
         vscode.window.showInformationMessage(
@@ -130,5 +124,4 @@ export function activate(context: vscode.ExtensionContext): void {
 }
 
 export function deactivate(): void {
-  // nothing to clean up
 }
