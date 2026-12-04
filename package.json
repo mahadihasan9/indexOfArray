@@ -1,0 +1,84 @@
+{
+  "name": "index-of-array",
+  "displayName": "Index of Array",
+  "description": "Hover any C/C++ or Python array, vector, list, tuple, set, dict or string to see its elements with indices and shape.",
+  "version": "0.0.1",
+  "publisher": "local",
+  "author": {
+    "name": "Mahdi Bin Iqbal",
+    "email": "islammdmahadi942@gmail.com",
+    "url": "https://github.com/mahadihasan9"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mahadihasan9/indexOfArray.git"
+  },
+  "homepage": "https://github.com/mahadihasan9/indexOfArray#readme",
+  "bugs": {
+    "url": "https://github.com/mahadihasan9/indexOfArray/issues"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Other"
+  ],
+  "keywords": [
+    "array",
+    "index",
+    "hover",
+    "cpp",
+    "c",
+    "python",
+    "vector",
+    "list",
+    "2d",
+    "3d"
+  ],
+  "activationEvents": [
+    "onLanguage:c",
+    "onLanguage:cpp",
+    "onLanguage:python",
+    "onCommand:indexOfArray.openInspector"
+  ],
+  "main": "./out/extension.js",
+  "icon": "media/icon.png",
+  "contributes": {
+    "commands": [
+      {
+        "command": "indexOfArray.openInspector",
+        "title": "Open Array Inspector",
+        "category": "Index of Array"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "indexOfArray.openInspector",
+        "key": "ctrl+alt+a",
+        "mac": "cmd+alt+a",
+        "when": "editorTextFocus"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "indexOfArray.openInspector",
+          "when": "editorLangId == c || editorLangId == cpp || editorLangId == python",
+          "group": "navigation"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./"
+  },
+  "devDependencies": {
+    "@types/node": "^18.19.0",
+    "@types/vscode": "^1.85.0",
+    "typescript": "^5.3.0"
+  }
+}

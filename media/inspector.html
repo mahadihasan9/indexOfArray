@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline';" />
+<title>Array Inspector</title>
+<style>
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--vscode-editor-background);
+    color: var(--vscode-editor-foreground);
+    font-family: var(--vscode-font-family);
+  }
+
+  body { min-height: 100vh; }
+
+  .page {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 28px 24px 72px;
+  }
+
+  .hero {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 22px 24px;
+    border: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.32));
+    border-radius: 16px;
+    background: var(--vscode-sideBar-background, rgba(128, 128, 128, 0.06));
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+  }
+
+  .eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--vscode-descriptionForeground);
+    margin-bottom: 8px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 30px;
+    font-family: var(--vscode-editor-font-family);
+    font-weight: 700;
+    line-height: 1.15;
+    word-break: break-word;
+  }
+
+  .type {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-family: var(--vscode-editor-font-family);
+    font-size: 12px;
+    background: var(--vscode-textCodeBlock-background, rgba(128, 128, 128, 0.15));
+    color: var(--vscode-editor-foreground);
+    border: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.3));
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-content: flex-start;
+  }
+
+  .chip {
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--vscode-badge-background);
+    color: var(--vscode-badge-foreground);
+    white-space: nowrap;
+  }
+
+  .chip.accent {
+    background: var(--vscode-textLink-foreground);
+    color: var(--vscode-editor-background);
+  }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 18px 0 16px;
+    align-items: center;
+  }
+
+  input[type="search"] {
+    flex: 1 1 260px;
+    min-width: 200px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--vscode-input-border, var(--vscode-panel-border, rgba(128, 128, 128, 0.35)));
+    background: var(--vscode-input-background);
+    color: var(--vscode-input-foreground);
+    outline: none;
+    font-family: inherit;
+    font-size: 13px;
+  }
+
+  input[type="search"]:focus { border-color: var(--vscode-focusBorder); }
+
+  button.action {
+    padding: 9px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--vscode-button-border, transparent);
+    background: var(--vscode-button-secondaryBackground, var(--vscode-button-background));
+    color: var(--vscode-button-secondaryForeground, var(--vscode-button-foreground));
+    cursor: pointer;
+    font-weight: 600;
+    font-family: inherit;
+    font-size: 13px;
+  }
+
+  button.action:hover {
+    background: var(--vscode-button-secondaryHoverBackground, var(--vscode-button-hoverBackground));
+  }
+
+  .grid1d {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 10px;
+  }
+
+  .cell {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.3));
+    background: var(--vscode-textCodeBlock-background, rgba(128, 128, 128, 0.08));
+    cursor: pointer;
+    text-align: left;
+    color: inherit;
+    font: inherit;
+    transition: transform 0.08s ease, border-color 0.08s ease, background 0.08s ease;
+  }
+
+  .cell:hover {
+    transform: translateY(-1px);
+    border-color: var(--vscode-focusBorder);
+    background: var(--vscode-list-hoverBackground);
+  }
+
+  .cell::after {
+    content: "⧉";
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    opacity: 0;
+    font-size: 12px;
+    transition: opacity 0.08s ease;
+  }
+
+  .cell:hover::after { opacity: 0.65; }
+
+  .cell .idx {
+    font-size: 11px;
+    color: var(--vscode-descriptionForeground);
+    font-family: var(--vscode-editor-font-family);
+  }
+
+  .cell .val {
+    font-size: 15px;
+    font-family: var(--vscode-editor-font-family);
+    font-weight: 600;
+    word-break: break-word;
+  }
+
+  .table-wrap {
+    overflow: auto;
+    border: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.3));
+    border-radius: 14px;
+    max-height: 70vh;
+  }
+
+  table.matrix {
+    border-collapse: separate;
+    border-spacing: 0;
+    width: 100%;
+    font-family: var(--vscode-editor-font-family);
+    font-size: 13px;
+  }
+
+  table.matrix th,
+  table.matrix td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.22));
+    border-right: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.22));
+    white-space: nowrap;
+  }
+
+  table.matrix thead th {
+    position: sticky;
+    top: 0;
+    background: var(--vscode-editor-background);
+    z-index: 2;
+    color: var(--vscode-descriptionForeground);
+  }
+
+  table.matrix tbody th {
+    position: sticky;
+    left: 0;
+    background: var(--vscode-editor-background);
+    z-index: 1;
+    color: var(--vscode-descriptionForeground);
+  }
+
+  table.matrix th.corner {
+    z-index: 3;
+    left: 0;
+    top: 0;
+    text-align: left;
+  }
+
+  .corner-expr {
+    display: block;
+    color: var(--vscode-editor-foreground);
+    font-weight: 700;
+  }
+
+  .corner-hint {
+    display: block;
+    font-size: 10px;
+    color: var(--vscode-descriptionForeground);
+    margin-top: 2px;
+  }
+
+  table.matrix td {
+    cursor: pointer;
+    transition: background 0.08s ease;
+  }
+
+  table.matrix td:hover { background: var(--vscode-list-hoverBackground); }
+
+  table.matrix td.dim,
+  .cell.dim { opacity: 0.22; }
+
+  table.matrix td.match,
+  .cell.match {
+    outline: 2px solid var(--vscode-focusBorder);
+    outline-offset: -2px;
+  }
+
+  .layer { margin-top: 22px; }
+
+  .layer h2 {
+    font-size: 14px;
+    margin: 0 0 10px;
+    color: var(--vscode-descriptionForeground);
+    font-weight: 600;
+  }
+
+  .layer h2 code {
+    color: var(--vscode-editor-foreground);
+    font-family: var(--vscode-editor-font-family);
+  }
+
+  .notice {
+    padding: 18px;
+    border-radius: 14px;
+    border: 1px dashed var(--vscode-panel-border, rgba(128, 128, 128, 0.4));
+    color: var(--vscode-descriptionForeground);
+    line-height: 1.5;
+  }
+
+  footer {
+    margin-top: 26px;
+    color: var(--vscode-descriptionForeground);
+    font-size: 12px;
+  }
+
+  footer code { font-family: var(--vscode-editor-font-family); }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%) translateY(12px);
+    opacity: 0;
+    pointer-events: none;
+    background: var(--vscode-notifications-background, #252526);
+    color: var(--vscode-notifications-foreground, #ffffff);
+    border: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.4));
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    transition: all 0.15s ease;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    max-width: 80vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <div class="hero-left">
+        <div class="eyebrow">Array Inspector</div>
+        <h1 id="title">array</h1>
+        <div id="meta"></div>
+      </div>
+      <div class="chips" id="chips"></div>
+    </header>
+
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="Filter by index or value…" />
+      <button class="action" id="copyJson">Copy JSON</button>
+      <button class="action" id="copyShape">Copy shape</button>
+    </div>
+
+    <main id="content"></main>
+
+    <footer>
+      Click any cell to copy its expression, e.g. <code>arr[2]</code> or <code>arr[1][0]</code>.
+    </footer>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const DATA = __DATA__;
+
+    const contentEl = document.getElementById('content');
+    const titleEl = document.getElementById('title');
+    const metaEl = document.getElementById('meta');
+    const chipsEl = document.getElementById('chips');
+    const searchEl = document.getElementById('search');
+    const toastEl = document.getElementById('toast');
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, function (character) {
+        return {
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;'
+        }[character];
+      });
+    }
+
+    function shapeOf(node) {
+      if (!node) return null;
+      if (node.type === 'string') return [Array.from(node.value).length];
+      if (node.type === 'dict') return [node.entries.length];
+      if (node.type === 'scalar') return null;
+      const length = node.items.length;
+      if (length === 0) return [0];
+      const childShapes = node.items.map(shapeOf);
+      const first = childShapes[0];
+      if (!first) return [length];
+      for (const child of childShapes) {
+        if (!child || child.length !== first.length) return [length];
+        for (let i = 0; i < child.length; i++) {
+          if (child[i] !== first[i]) return [length];
+        }
+      }
+      return [length].concat(first);
+    }
+
+    function quoteValue(value, quote) {
+      const chosen = quote || '"';
+      let text = value.length > 40 ? value.slice(0, 40) + '…' : value;
+      text = text
+        .replace(/\\/g, '\\\\')
+        .replace(/\n/g, '\\n')
+        .replace(/\r/g, '\\r')
+        .replace(/\t/g, '\\t');
+      return chosen + text.split(chosen).join('\\' + chosen) + chosen;
+    }
+
+    function quoteChar(character) {
+      const escapes = {
+        '\n': '\\n',
+        '\t': '\\t',
+        '\r': '\\r',
+        '\\': '\\\\',
+        "'": "\\'"
+      };
+      return "'" + (escapes[character] || character) + "'";
+    }
+
+    function valueText(node) {
+      if (node.type === 'scalar') return node.text;
+      if (node.type === 'string') return quoteValue(node.value, node.quote);
+      if (node.type === 'list') {
+        return node.bracket[0] + node.items.map(valueText).join(', ') + node.bracket[1];
+      }
+      if (node.type === 'dict') {
+        return '{' + node.entries
+          .map(function (entry) { return valueText(entry.key) + ': ' + valueText(entry.value); })
+          .join(', ') + '}';
+      }
+      return '';
+    }
+
+    const shape = DATA.node ? shapeOf(DATA.node) : (DATA.declaredShape || null);
+    const total = shape ? shape.reduce(function (a, b) { return a * b; }, 1) : 0;
+
+    titleEl.textContent = DATA.name;
+    metaEl.innerHTML = DATA.typeText
+      ? '<span class="type">' + escapeHtml(DATA.typeText) + '</span>'
+      : '';
+
+    const dimensionLabel = shape
+      ? (shape.length === 1 ? '1D'
+        : shape.length === 2 ? '2D'
+        : shape.length === 3 ? '3D'
+        : shape.length + 'D')
+      : '';
+
+    chipsEl.innerHTML = [
+      dimensionLabel ? '<span class="chip accent">' + dimensionLabel + '</span>' : '',
+      shape ? '<span class="chip">shape ' + shape.join(' × ') + '</span>' : '',
+      shape ? '<span class="chip">' + total + ' element' + (total === 1 ? '' : 's') + '</span>' : ''
+    ].join('');
+
+    function render() {
+      contentEl.innerHTML = '';
+
+      if (!DATA.node) {
+        const notice = document.createElement('div');
+        notice.className = 'notice';
+        notice.textContent = DATA.declaredShape
+          ? 'Values are assigned at runtime, so only the declared shape (' + DATA.declaredShape.join(' × ') + ') is available.'
+          : 'No array literal initializer found for this variable.';
+        contentEl.appendChild(notice);
+        return;
+      }
+
+      const node = DATA.node;
+
+      if (node.type === 'string') {
+        const characters = Array.from(node.value);
+        render1D({
+          type: 'list',
+          bracket: '[]',
+          items: characters.map(function (character) {
+            return { type: 'scalar', kind: 'string', text: quoteChar(character) };
+          })
+        }, DATA.name);
+        return;
+      }
+
+      if (node.type === 'dict') {
+        renderDict(node, DATA.name);
+        return;
+      }
+
+      const currentShape = shapeOf(node);
+      if (!currentShape || currentShape.length === 0) return;
+
+      if (currentShape.length === 1) {
+        render1D(node, DATA.name);
+      } else if (currentShape.length === 2) {
+        render2D(node, DATA.name, currentShape);
+      } else {
+        render3D(node, DATA.name, currentShape);
+      }
+    }
+
+    function render1D(node, expression) {
+      const grid = document.createElement('div');
+      grid.className = 'grid1d';
+
+      node.items.forEach(function (item, index) {
+        const cell = document.createElement('button');
+        cell.className = 'cell';
+        const text = valueText(item);
+        cell.dataset.expr = expression + '[' + index + ']';
+        cell.dataset.search = (index + ' ' + text).toLowerCase();
+        cell.title = 'Copy ' + expression + '[' + index + ']';
+        cell.innerHTML =
+          '<span class="idx">[' + index + ']</span>' +
+          '<span class="val">' + escapeHtml(text) + '</span>';
+        cell.addEventListener('click', function () {
+          copyText(cell.dataset.expr);
+        });
+        grid.appendChild(cell);
+      });
+
+      contentEl.appendChild(grid);
+    }
+
+    function buildMatrix(layerNode, expression, rows, columns) {
+      const wrap = document.createElement('div');
+      wrap.className = 'table-wrap';
+
+      const table = document.createElement('table');
+      table.className = 'matrix';
+
+      const thead = document.createElement('thead');
+      const headRow = document.createElement('tr');
+      const corner = document.createElement('th');
+      corner.className = 'corner';
+      corner.innerHTML =
+        '<span class="corner-expr">' + escapeHtml(expression) + '</span>' +
+        '<span class="corner-hint">[i] \\ [j]</span>';
+      headRow.appendChild(corner);
+
+      for (let column = 0; column < columns; column++) {
+        const th = document.createElement('th');
+        th.textContent = '[' + column + ']';
+        headRow.appendChild(th);
+      }
+      thead.appendChild(headRow);
+      table.appendChild(thead);
+
+      const tbody = document.createElement('tbody');
+      for (let row = 0; row < rows; row++) {
+        const tr = document.createElement('tr');
+
+        const rowHead = document.createElement('th');
+        rowHead.textContent = '[' + row + ']';
+        tr.appendChild(rowHead);
+
+        for (let column = 0; column < columns; column++) {
+          const td = document.createElement('td');
+          const rowNode = layerNode && layerNode.type === 'list' ? layerNode.items[row] : undefined;
+          const item = rowNode && rowNode.type === 'list' ? rowNode.items[column] : undefined;
+          const text = item ? valueText(item) : '';
+
+          td.textContent = text;
+          td.dataset.expr = expression + '[' + row + '][' + column + ']';
+          td.dataset.search = (row + ' ' + column + ' ' + text).toLowerCase();
+          td.title = 'Copy ' + expression + '[' + row + '][' + column + ']';
+          td.addEventListener('click', function () {
+            copyText(td.dataset.expr);
+          });
+
+          tr.appendChild(td);
+        }
+
+        tbody.appendChild(tr);
+      }
+
+      table.appendChild(tbody);
+      wrap.appendChild(table);
+      return wrap;
+    }
+
+    function render2D(node, expression, currentShape) {
+      contentEl.appendChild(buildMatrix(node, expression, currentShape[0], currentShape[1]));
+    }
+
+    function render3D(node, expression, currentShape) {
+      const layers = currentShape[0];
+      const rows = currentShape[1];
+      const columns = currentShape[2];
+
+      for (let layer = 0; layer < layers; layer++) {
+        const section = document.createElement('section');
+        section.className = 'layer';
+
+        const heading = document.createElement('h2');
+        heading.innerHTML = 'Layer <code>' + escapeHtml(expression) + '[' + layer + ']</code>';
+        section.appendChild(heading);
+
+        section.appendChild(
+          buildMatrix(node.items[layer], expression + '[' + layer + ']', rows, columns)
+        );
+
+        contentEl.appendChild(section);
+      }
+    }
+
+    function renderDict(node, expression) {
+      const wrap = document.createElement('div');
+      wrap.className = 'table-wrap';
+
+      const table = document.createElement('table');
+      table.className = 'matrix';
+
+      const thead = document.createElement('thead');
+      thead.innerHTML = '<tr><th class="corner">Key</th><th>Value</th></tr>';
+      table.appendChild(thead);
+
+      const tbody = document.createElement('tbody');
+      node.entries.forEach(function (entry) {
+        const keyText = valueText(entry.key);
+        const value = valueText(entry.value);
+
+        const tr = document.createElement('tr');
+
+        const keyCell = document.createElement('td');
+        keyCell.textContent = keyText;
+        keyCell.dataset.expr = expression + '[' + keyText + ']';
+        keyCell.dataset.search = (keyText + ' ' + value).toLowerCase();
+        keyCell.title = 'Copy ' + expression + '[' + keyText + ']';
+        keyCell.addEventListener('click', function () {
+          copyText(keyCell.dataset.expr);
+        });
+
+        const valueCell = document.createElement('td');
+        valueCell.textContent = value;
+        valueCell.dataset.search = (keyText + ' ' + value).toLowerCase();
+        valueCell.addEventListener('click', function () {
+          copyText(value);
+        });
+
+        tr.appendChild(keyCell);
+        tr.appendChild(valueCell);
+        tbody.appendChild(tr);
+      });
+
+      table.appendChild(tbody);
+      wrap.appendChild(table);
+      contentEl.appendChild(wrap);
+    }
+
+    searchEl.addEventListener('input', function () {
+      const query = searchEl.value.trim().toLowerCase();
+      document.querySelectorAll('[data-search]').forEach(function (element) {
+        const matches = !query || element.dataset.search.indexOf(query) !== -1;
+        element.classList.toggle('dim', Boolean(query) && !matches);
+        element.classList.toggle('match', Boolean(query) && matches);
+      });
+    });
+
+    let toastTimer;
+
+    function showToast(message) {
+      toastEl.textContent = message;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () {
+        toastEl.classList.remove('show');
+      }, 1600);
+    }
+
+    async function copyText(text, label) {
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (error) {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        textarea.remove();
+      }
+      showToast('Copied ' + (label || text));
+    }
+
+    document.getElementById('copyJson').addEventListener('click', function () {
+      copyText(JSON.stringify(DATA.node, null, 2), 'JSON');
+    });
+
+    document.getElementById('copyShape').addEventListener('click', function () {
+      copyText(shape ? shape.join(' × ') : 'unknown', 'shape');
+    });
+
+    render();
+  </script>
+</body>
+</html>
