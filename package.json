@@ -3,7 +3,7 @@
   "displayName": "Index of Array",
   "description": "Hover any C/C++ or Python array, vector, list, tuple, set, dict or string to see its elements with indices and shape.",
   "version": "0.0.1",
-  "publisher": "local",
+  "publisher": "mahdibiniqbal",
   "author": {
     "name": "Mahdi Bin Iqbal",
     "email": "islammdmahadi942@gmail.com",
